@@ -352,9 +352,10 @@ export const ImageCarousel = ({ images, productName }) => {
     });
   };
 
-  const prev = () => goTo((current - 1 + images.length) % images.length);
-  const next = () => goTo((current + 1) % images.length);
-  const imgSrc = images[current]?.image || images[current];
+  const safeCurrent = current < images.length ? current : 0;
+  const prev = () => goTo((safeCurrent - 1 + images.length) % images.length);
+  const next = () => goTo((safeCurrent + 1) % images.length);
+  const imgSrc = images[safeCurrent]?.image || images[safeCurrent];
   const btnSize = isMobile ? 44 : 36;
 
   // Swipe desactivado: en mobile el gesto se reserva 100% para pinch-zoom cómodo.
