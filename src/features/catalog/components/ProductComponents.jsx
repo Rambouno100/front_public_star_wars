@@ -282,6 +282,15 @@ export const ImageCarousel = ({ images, productName }) => {
   const touchX = useRef(null);
   const touchY = useRef(null);
 
+  // Siempre arrancar en la primera imagen cuando cambia el producto o sus imágenes
+  const firstImgKey = images?.[0]?.image || images?.[0]?.url || images?.[0] || '';
+  useEffect(() => {
+    setCurrent(0);
+    setFade(false);
+    setZoom(false);
+    setLightbox(false);
+  }, [productName, firstImgKey]);
+
   useEffect(() => {
     if (!lightbox) return;
     const onKey = (e) => {
@@ -618,7 +627,8 @@ export const ImageCarousel = ({ images, productName }) => {
 /* ── ProductDetail ───────────────────────────────────────────── */
 export const ProductDetail = ({ product, onBack, cartHook }) => {
   const { isMobile } = useBreakpoint();
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, []);
+  const productId = product?.id ?? product?.id_product;
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [productId]);
 
   // Empuja el botón flotante de WhatsApp por encima de la barra fija de
   // "Agregar al carrito" (mobile) para que no se tapen entre sí.
@@ -648,7 +658,12 @@ export const ProductDetail = ({ product, onBack, cartHook }) => {
   );
 
   const imgs = product.images?.length > 0
-    ? [...product.images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    ? [...product.images].sort((a, b) => {
+        const ord = (a.order ?? 0) - (b.order ?? 0);
+        if (ord !== 0) return ord;
+        if (Boolean(a.is_primary) !== Boolean(b.is_primary)) return a.is_primary ? -1 : 1;
+        return (a.id ?? 0) - (b.id ?? 0);
+      })
     : product.main_image ? [{ image: product.main_image }] : [];
   // price_offer = oferta efectivo/transferencia (headline). price = PVPR (tachado).
   // Con tarjeta se aplica +3.5% (recargo de pasarela) que se muestra como hint.
@@ -719,7 +734,7 @@ export const ProductDetail = ({ product, onBack, cartHook }) => {
           borderBottom: isMobile ? `1px solid ${HAIRLINE}` : 'none',
         }}>
           {imgs.length > 0
-            ? <ImageCarousel images={imgs} productName={product.name} />
+            ? <ImageCarousel key={productId} images={imgs} productName={product.name} />
             : (
               <div style={{
                 height: '100%', minHeight: 320, background: WHITE,
