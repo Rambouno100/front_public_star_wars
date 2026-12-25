@@ -23,7 +23,7 @@ export const useGoogleLogin = () => {
   const { login } = useContext(AuthContext);
   return useMutation({
     mutationFn: loginWithGoogle,
-    onSuccess: data => login(data.access),
+    onSuccess: data => login(data.access, data.user || null),
   });
 };
 

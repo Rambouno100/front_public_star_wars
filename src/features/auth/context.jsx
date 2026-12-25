@@ -13,9 +13,13 @@ export const useAuthContext = () => {
 export const AuthProvider = ({ children }) => {
   const queryClient = useQueryClient();
 
-  const login = useCallback((accessToken) => {
+  const login = useCallback((accessToken, user = null) => {
     localStorage.setItem('accessToken', accessToken);
-    queryClient.invalidateQueries({ queryKey: ['me'] });
+    if (user) {
+      queryClient.setQueryData(['me'], user);
+    } else {
+      queryClient.invalidateQueries({ queryKey: ['me'] });
+    }
     queryClient.invalidateQueries({ queryKey: ['cart'] });
   }, [queryClient]);
 

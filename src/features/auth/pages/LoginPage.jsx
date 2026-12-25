@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useGoogleLogin } from '../hooks/useAuth';
 
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawNext = searchParams.get('next') || '/';
+  const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
   const googleBtn = useRef(null);
   const [error, setError] = useState('');
   const { mutate: googleLogin, isPending } = useGoogleLogin();
@@ -14,7 +17,7 @@ const LoginPage = () => {
   callbackRef.current = (credential) => {
     setError('');
     googleLogin(credential, {
-      onSuccess: () => navigate('/'),
+      onSuccess: () => navigate(nextPath, { replace: true }),
       onError: () => setError('No se pudo iniciar sesión. Intenta de nuevo.'),
     });
   };
@@ -24,14 +27,22 @@ const LoginPage = () => {
 
     const render = () => {
       if (!window.google?.accounts?.id || !googleBtn.current) return;
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: ({ credential }) => callbackRef.current(credential),
-      });
+      window.__gsiAuthCallback = (resp) => {
+        if (resp?.credential) callbackRef.current(resp.credential);
+      };
+      if (window.__gsiInitClientId !== GOOGLE_CLIENT_ID) {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (resp) => window.__gsiAuthCallback?.(resp),
+        });
+        window.__gsiInitClientId = GOOGLE_CLIENT_ID;
+      }
+      googleBtn.current.innerHTML = '';
+      const btnWidth = Math.min(340, Math.max(240, googleBtn.current.offsetWidth || 320));
       window.google.accounts.id.renderButton(googleBtn.current, {
         theme: 'outline',
         size: 'large',
-        width: '320',
+        width: btnWidth,
         text: 'signin_with',
         shape: 'rectangular',
       });
@@ -47,7 +58,7 @@ const LoginPage = () => {
         window.clearInterval(interval);
         render();
       }
-    }, 150);
+    }, 30);
 
     return () => window.clearInterval(interval);
   }, []);
