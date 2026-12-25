@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
@@ -9,12 +9,18 @@ const PAGE = 50;
 const PartnersPage = () => {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
   const [page, setPage] = useState(0);
   const [deleted, setDeleted] = useState(false);
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(q.trim()), 280);
+    return () => clearTimeout(t);
+  }, [q]);
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin-partners', q, page, deleted],
-    queryFn: () => adminListPartners({ q, deleted, limit: PAGE, offset: page * PAGE }),
+    queryKey: ['admin-partners', debouncedQ, page, deleted],
+    queryFn: () => adminListPartners({ q: debouncedQ, deleted, limit: PAGE, offset: page * PAGE }),
     placeholderData: keepPreviousData,
   });
   const items = data?.items ?? [];
