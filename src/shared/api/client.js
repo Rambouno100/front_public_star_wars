@@ -16,7 +16,8 @@ const processQueue = (error, token = null) => {
 const PUBLIC_URLS = ['/auth/google/', '/auth/refresh/', '/products/'];
 
 client.interceptors.request.use(config => {
-  const isPublic = PUBLIC_URLS.some(u => config.url?.includes(u));
+  const url = config.url || '';
+  const isPublic = !url.startsWith('/admin/') && PUBLIC_URLS.some(u => url.startsWith(u));
   if (!isPublic) {
     const token = localStorage.getItem('accessToken');
     if (token) config.headers['Authorization'] = `Bearer ${token}`;
@@ -28,7 +29,11 @@ client.interceptors.response.use(
   response => response,
   async error => {
     const original = error.config;
-    const isAuthEndpoint = original.url?.includes('/auth/');
+    if (!original) return Promise.reject(error);
+    const isAuthEndpoint =
+      original.url?.includes('/auth/refresh/') ||
+      original.url?.includes('/auth/google/') ||
+      original.url?.includes('/auth/logout/');
     if (error.response?.status !== 401 || original._retry || isAuthEndpoint) {
       return Promise.reject(error);
     }

@@ -3,6 +3,7 @@ import { Minus, Plus, ChevronLeft, ChevronRight, Lock, ZoomIn, Star as StarIcon 
 import { useCart } from '../../cart/hooks/useCart';
 import { ProductRecommendations } from './ProductRecommendations';
 import { INVOICING_ENABLED } from '../../../shared/lib/features';
+import { productImgProps, variantUrl, cdnUrl } from '../../../shared/lib/images';
 
 /* ── Design tokens ───────────────────────────────────────────── */
 const INK      = 'var(--bg-ink)';
@@ -81,18 +82,25 @@ const Stars = ({ score, size = 13 }) => {
 /* ── Estado de stock (escasez / urgencia) ────────────────────── */
 const getStockState = (product) => {
   const stock = parseInt(product?.stock ?? 0, 10);
-  if (!Number.isFinite(stock) || stock <= 0) return { state: 'out', label: 'Agotado' };
+  // Producto activo con stock 0 = por encargo (el plazo lo define el backend en `lead_time`); sigue comprable.
+  if (!Number.isFinite(stock) || stock <= 0) {
+    return {
+      state: 'order',
+      label: 'Por encargo',
+      note: product?.lead_time ? `Entrega en ${product.lead_time}` : null,
+    };
+  }
   if (stock <= 2) return { state: 'low', label: `Quedan ${stock} unidad${stock > 1 ? 'es' : ''}` };
   return { state: 'in', label: 'En stock' };
 };
 
 const StockStatus = ({ product }) => {
-  const { state, label } = getStockState(product);
-  const dot = state === 'in' ? '#4ADE80' : state === 'low' ? STAR : RED;
+  const { state, label, note } = getStockState(product);
+  const dot = state === 'in' ? '#4ADE80' : state === 'low' || state === 'order' ? STAR : RED;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: dot, flexShrink: 0 }} />
-      <Micro color={state === 'out' ? FAINT : MUTED}>{label}</Micro>
+      <Micro color={state === 'out' ? FAINT : MUTED}>{note ? `${label} · ${note}` : label}</Micro>
     </div>
   );
 };
@@ -217,8 +225,10 @@ export const CartButton = ({ product, cartHook }) => {
 
 /* ── WhatsApp button ─────────────────────────────────────────── */
 export const WhatsAppButton = ({ product }) => {
-  const price = product.price_offer || product.price;
-  const msg = `Hola, me interesa este producto:\n\n*${product.name}*\nPrecio: S/${price}\n\n¿Podrías darme más información?`;
+  const price = parseFloat(product.price_offer || product.price || 0);
+  const deposit = Math.round(price * 0.2);
+  const onOrder = parseInt(product.stock ?? 0, 10) <= 0;
+  const msg = `Hola Ármalo Perú, me interesa este set:\n\n*${product.name}*\nPrecio transferencia: S/ ${price.toLocaleString('es-PE')} (reserva 20%: S/ ${deposit.toLocaleString('es-PE')})\n${onOrder ? 'Modalidad: Por encargo (2–3 semanas)' : 'Modalidad: Stock Lima (24–48h)'}\n\n¿Está disponible para coordinar?`;
   const [hov, setHov] = useState(false);
   return (
     <a
@@ -226,15 +236,22 @@ export const WhatsAppButton = ({ product }) => {
       target="_blank" rel="noopener noreferrer"
       onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{
-        display: 'block', width: '100%', padding: '14px 0',
-        background: 'transparent', color: hov ? CREAM : MUTED,
-        border: `1px solid ${hov ? HAIRLINE_STRONG : HAIRLINE}`,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
+        width: '100%', padding: '12px 16px',
+        borderRadius: 10,
+        background: hov ? 'var(--accent-tint-12)' : 'var(--bg-panel)',
+        color: CREAM,
+        border: `1px solid ${hov ? ACCENT : HAIRLINE_STRONG}`,
         textAlign: 'center', textDecoration: 'none',
-        fontFamily: fBody, fontSize: 14, fontWeight: 500,
+        fontFamily: fBody, fontSize: 14, fontWeight: 600,
         boxSizing: 'border-box',
         transition: 'all 0.2s',
       }}>
-      Consultar por WhatsApp
+      <span>Consultar este set por WhatsApp</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 500, color: '#16A34A' }}>
+        <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16A34A', display: 'inline-block' }} />
+        Asesor en línea · responde en menos de 1 min
+      </span>
     </a>
   );
 };
@@ -277,13 +294,53 @@ export const ImageCarousel = ({ images, productName }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lightbox, current]);
 
+  // Precarga con los mismos srcset/sizes que la imagen visible: el navegador elige la misma variante,
+  // asi al cambiar de foto ya esta en cache y decodificada (antes empezaba a bajarla recien al hacer clic).
+  const preloaded = useRef(new Map());
+  const preload = (img) => {
+    const url = img?.image || img;
+    if (!url) return Promise.resolve();
+    const hit = preloaded.current.get(url);
+    if (hit) return hit;
+    const p = new Promise((resolve) => {
+      const el = new Image();
+      const props = productImgProps(url, '(max-width: 768px) 92vw, 640px', [800, 1600]);
+      el.decoding = 'async';
+      if (props.srcSet) { el.sizes = props.sizes; el.srcset = props.srcSet; }
+      el.src = props.src;
+      const done = () => resolve();
+      (el.decode ? el.decode() : Promise.reject()).then(done, () => {
+        el.onload = done; el.onerror = done;
+        if (el.complete) done();
+      });
+      setTimeout(done, 2000); // nunca bloquear el cambio de foto por una descarga lenta
+    });
+    preloaded.current.set(url, p);
+    return p;
+  };
+
+  useEffect(() => {
+    if (!images || images.length < 2) return undefined;
+    // Con "ahorro de datos" o red 2G no se precarga nada: cada foto se baja al pedirla.
+    const conn = typeof navigator !== 'undefined' ? navigator.connection : undefined;
+    if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return undefined;
+    // Todas las fotos del producto de una vez (pesan ~50 KB c/u a 800px; ~0.25 MB por producto en promedio).
+    images.forEach(preload);
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images]);
+
   if (!images || images.length === 0) return null;
 
   const goTo = (idx) => {
     if (idx === current) return;
     setFade(true);
     setZoom(false);
-    setTimeout(() => { setCurrent(idx); setFade(false); }, 160);
+    // Cambia cuando termino el fade Y la foto nueva esta lista (normalmente ya precargada).
+    Promise.all([new Promise((r) => setTimeout(r, 160)), preload(images[idx])]).then(() => {
+      setCurrent(idx);
+      setFade(false);
+    });
   };
 
   const prev = () => goTo((current - 1 + images.length) % images.length);
@@ -327,7 +384,7 @@ export const ImageCarousel = ({ images, productName }) => {
             touchAction: 'manipulation',
           }}>
           <img
-            src={imgSrc}
+            {...productImgProps(imgSrc, '(max-width: 768px) 92vw, 640px', [800, 1600])}
             alt={productName}
             draggable={false}
             style={{
@@ -356,7 +413,7 @@ export const ImageCarousel = ({ images, productName }) => {
               border: `1px solid ${HAIRLINE_STRONG}`,
               cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: CREAM, transition: 'background 0.15s',
+              color: '#FFFFFF', transition: 'background 0.15s',
             }}
             onMouseEnter={e => e.currentTarget.style.background = 'rgba(10,10,11,0.88)'}
             onMouseLeave={e => e.currentTarget.style.background = 'rgba(10,10,11,0.55)'}
@@ -373,7 +430,7 @@ export const ImageCarousel = ({ images, productName }) => {
                 border: `1px solid ${HAIRLINE_STRONG}`,
                 cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: CREAM, zIndex: 2, transition: 'background 0.15s',
+                color: '#FFFFFF', zIndex: 2, transition: 'background 0.15s',
               }}
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(10,10,11,0.88)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'rgba(10,10,11,0.55)'}
@@ -387,7 +444,7 @@ export const ImageCarousel = ({ images, productName }) => {
                 border: `1px solid ${HAIRLINE_STRONG}`,
                 cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: CREAM, zIndex: 2, transition: 'background 0.15s',
+                color: '#FFFFFF', zIndex: 2, transition: 'background 0.15s',
               }}
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(10,10,11,0.88)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'rgba(10,10,11,0.55)'}
@@ -437,7 +494,7 @@ export const ImageCarousel = ({ images, productName }) => {
                 onMouseEnter={e => { if (i !== current) e.currentTarget.style.opacity = '0.9'; }}
                 onMouseLeave={e => { if (i !== current) e.currentTarget.style.opacity = '0.6'; }}
               >
-                <img src={img?.image || img} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <img src={variantUrl(img?.image || img, 400)} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               </button>
             ))}
           </div>
@@ -463,7 +520,7 @@ export const ImageCarousel = ({ images, productName }) => {
                   opacity: i === current ? 1 : 0.55,
                 }}
               >
-                <img src={img?.image || img} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <img src={variantUrl(img?.image || img, 400)} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               </button>
             ))}
           </div>
@@ -482,7 +539,7 @@ export const ImageCarousel = ({ images, productName }) => {
           }}
         >
           <img
-            src={imgSrc}
+            src={cdnUrl(imgSrc)}
             alt={productName}
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -758,13 +815,32 @@ export const ProductDetail = ({ product, onBack, cartHook }) => {
 
             {cardPrice && (
               <div style={{
-                marginTop: 12,
-                fontFamily: fBody, fontSize: 12, color: MUTED,
+                marginTop: 10,
+                fontFamily: fBody, fontSize: 12.5, color: MUTED,
               }}>
-                Con tarjeta: <span style={{ color: CREAM }}>S/ {cardPrice.toLocaleString('es-PE')}</span>
+                Con tarjeta web: <span style={{ color: CREAM, fontWeight: 600 }}>S/ {cardPrice.toLocaleString('es-PE')}</span>
                 <span style={{ color: FAINT }}> (+3.5% pasarela)</span>
               </div>
             )}
+
+            {/* 20% Deposit / Delivery Anchor */}
+            <div style={{
+              marginTop: 14,
+              padding: '12px 14px',
+              borderRadius: 10,
+              background: 'var(--accent-tint-06)',
+              border: '1px solid var(--accent-tint-25)',
+              display: 'flex', flexDirection: 'column', gap: 3,
+            }}>
+              <div style={{ fontFamily: fBody, fontSize: 13.5, fontWeight: 700, color: ACCENT }}>
+                {stockState.state === 'out'
+                  ? `Por encargo (2–3 semanas) · Separa hoy con 20%: S/ ${Math.round(price * 0.2).toLocaleString('es-PE')}`
+                  : `Stock en Lima (24–48h) · Separa con 20%: S/ ${Math.round(price * 0.2).toLocaleString('es-PE')}`}
+              </div>
+              <div style={{ fontFamily: fBody, fontSize: 12, color: MUTED }}>
+                El 80% restante (S/ {Math.round(price * 0.8).toLocaleString('es-PE')}) lo pagas al recibir tu set en caja sellada.
+              </div>
+            </div>
           </div>
 
           {/* Stock + CTAs */}
@@ -789,25 +865,26 @@ export const ProductDetail = ({ product, onBack, cartHook }) => {
             <WhatsAppButton product={product} />
           </div>
 
-          {/* Trust strip */}
+          {/* Caja Compra Formal y Verificable */}
           <div style={{
-            display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0,
-            background: PANEL, border: `1px solid ${HAIRLINE}`,
+            background: PANEL,
+            border: `1px solid ${HAIRLINE}`,
+            borderRadius: 12,
+            padding: '16px 18px',
+            boxShadow: 'var(--shadow-sm)',
+            display: 'flex', flexDirection: 'column', gap: 9,
           }}>
+            <div style={{ fontFamily: fBody, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: ACCENT }}>
+              Compra formal y verificable · RUC 20613999818
+            </div>
             {[
-              { n: '100% Original',  d: 'Verificado' },
-              // Comprobantes: se muestra solo si podemos emitir (shared/lib/features).
-              ...(INVOICING_ENABLED ? [{ n: 'Boleta / Factura', d: 'En 24h' }] : []),
-            ].map(({ n, d }, i) => (
-              <div key={n} style={{
-                padding: '16px',
-                borderLeft: i % 2 ? `1px solid ${HAIRLINE}` : 'none',
-                borderTop: i >= 2 ? `1px solid ${HAIRLINE}` : 'none',
-              }}>
-                <div style={{ fontFamily: fBody, fontSize: 13, fontWeight: 500, color: CREAM }}>{n}</div>
-                <div style={{ fontFamily: fMono, fontSize: 10, color: FAINT, letterSpacing: '0.14em', textTransform: 'uppercase', marginTop: 4 }}>
-                  {d}
-                </div>
+              'Boleta o factura SUNAT a nombre de Drop Hack S.A.C.S (emitida antes de transferir si prefieres).',
+              'Foto y video de tu set en caja sellada con tu nombre antes de coordinar la entrega.',
+              'Recojo gratis en Lince (viernes todo el día y L–J 7–9pm) o envíos a todo el Perú · Garantía 48h.',
+            ].map((item) => (
+              <div key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontFamily: fBody, fontSize: 12.5, color: MUTED, lineHeight: 1.45 }}>
+                <span style={{ color: ACCENT, fontWeight: 700, flexShrink: 0 }}>✓</span>
+                <span>{item}</span>
               </div>
             ))}
           </div>
@@ -877,20 +954,20 @@ export const ProductDetail = ({ product, onBack, cartHook }) => {
           display: 'flex', alignItems: 'center', gap: 14,
         }}>
           <div style={{ flexShrink: 0 }}>
-            <div style={{
-              fontFamily: fMono, fontSize: 9, letterSpacing: '0.16em',
-              textTransform: 'uppercase', color: FAINT, marginBottom: 2,
-            }}>
-              Precio
-            </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-              <span style={{ fontFamily: fMono, fontSize: 11, color: MUTED }}>S/</span>
+              <span style={{ fontFamily: fBody, fontSize: 11, color: MUTED, fontWeight: 600 }}>S/</span>
               <span style={{
-                fontFamily: fDisplay, fontSize: 22, fontWeight: 600,
+                fontFamily: fDisplay, fontSize: 22, fontWeight: 700,
                 color: CREAM, letterSpacing: '-0.025em', lineHeight: 1,
               }}>
                 {price.toLocaleString('es-PE', { minimumFractionDigits: 0 })}
               </span>
+            </div>
+            <div style={{
+              fontFamily: fBody, fontSize: 11, fontWeight: 600,
+              color: ACCENT, marginTop: 3,
+            }}>
+              20%: S/ {Math.round(price * 0.2).toLocaleString('es-PE')}
             </div>
           </div>
           <div style={{ flex: 1 }}>

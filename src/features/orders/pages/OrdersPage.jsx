@@ -1,11 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { usePaymentContext } from '../../payment/context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getOrders } from '../api';
 import { useMe } from '../../auth/hooks/useAuth';
 import KRGlue from '@lyracom/embedded-form-glue';
 import client from '../../../shared/api/client';
+import { variantUrl } from '../../../shared/lib/images';
 import { Lock, ShieldCheck, CreditCard, MessageCircle, X } from 'lucide-react';
 
 const WHATSAPP = '51956787186';
@@ -56,8 +57,8 @@ const CenterPane = ({ children }) => (
   </div>
 );
 
-const STATE_LABEL = { draft: 'Borrador', pending_payment: 'Pendiente', paid: 'Pagado', cancelled: 'Cancelado', sale: 'Confirmado', done: 'Completado', cancel: 'Cancelado' };
-const STATE_COLOR = { paid: ACCENT, done: ACCENT, sale: CREAM, pending_payment: MUTED, draft: FAINT, cancelled: RED, cancel: RED };
+const STATE_LABEL = { draft: 'Borrador', pending_payment: 'Pendiente', paid: 'Pagado', processing: 'En proceso', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado', sale: 'Confirmado', done: 'Completado', cancel: 'Cancelado' };
+const STATE_COLOR = { paid: ACCENT, processing: '#3B82F6', shipped: '#8B5CF6', delivered: ACCENT, done: ACCENT, sale: CREAM, pending_payment: MUTED, draft: FAINT, cancelled: RED, cancel: RED };
 
 const OrdersPage = () => {
   const { isMobile, isTablet } = useBreakpoint();
@@ -164,7 +165,7 @@ const OrdersPage = () => {
           Sin <strong style={{ fontWeight: 600 }}>pedidos.</strong>
         </h2>
         <p style={{ fontFamily: fBody, fontSize: 14, color: MUTED, lineHeight: 1.65, marginBottom: 28 }}>Aún no tienes pedidos confirmados.</p>
-        <a href="/catalogo" style={{ display: 'inline-block', padding: '14px 32px', background: ACCENT, color: INK, textDecoration: 'none', fontFamily: fBody, fontSize: 14, fontWeight: 600 }}>Ver catálogo →</a>
+        <Link to="/catalogo" style={{ display: 'inline-block', padding: '14px 32px', background: ACCENT, color: 'var(--on-accent)', textDecoration: 'none', fontFamily: fBody, fontSize: 14, fontWeight: 600 }}>Ver catálogo →</Link>
       </div>
     </CenterPane>
   );
@@ -199,7 +200,14 @@ const OrdersPage = () => {
             <div key={orderId} style={{ background: PANEL, border: `1px solid ${HAIRLINE}`, marginBottom: 14 }}>
               <div onClick={() => toggleOrder(orderId)} style={{ padding: isMobile ? '16px' : '20px 24px', cursor: 'pointer', display: 'grid', gridTemplateColumns: isMobile ? '1fr auto' : '1fr 120px 140px auto', gap: isMobile ? 12 : 16, alignItems: 'center' }}>
                 <div>
-                  <span style={{ fontFamily: fBody, fontSize: 14, fontWeight: 600, color: CREAM }}>{pedido.name ?? `#${orderId}`}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: fBody, fontSize: 14, fontWeight: 600, color: CREAM }}>{pedido.name ?? `#${orderId}`}</span>
+                    {isMobile && (
+                      <span style={{ fontFamily: fMono, fontSize: 9, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: stateColor }}>
+                        {stateLabel}
+                      </span>
+                    )}
+                  </div>
                   <div style={{ fontFamily: fBody, fontSize: 12, color: FAINT, marginTop: 4 }}>
                     {lines.length} ítem{lines.length !== 1 ? 's' : ''}{isMobile ? ` · ${formatDate(pedido.date_order)}` : ''}
                   </div>
@@ -210,6 +218,15 @@ const OrdersPage = () => {
                   <span style={{ fontFamily: fDisplay, fontSize: 18, fontWeight: 500, color: CREAM, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
                     S/ {parseFloat(pedido.amount_total).toFixed(2)}
                   </span>
+                  {pedido.tracking_token && (
+                    <Link
+                      to={`/seguimiento/${pedido.tracking_token}`}
+                      onClick={e => e.stopPropagation()}
+                      style={{ padding: '7px 12px', border: `1px solid ${HAIRLINE_STRONG}`, color: CREAM, textDecoration: 'none', fontFamily: fBody, fontSize: 11, fontWeight: 500, whiteSpace: 'nowrap' }}
+                    >
+                      Seguimiento
+                    </Link>
+                  )}
                   {isPending && (
                     isTransfer ? (
                       <a
@@ -244,7 +261,7 @@ const OrdersPage = () => {
                     <div key={item.id_salesorderline ?? item.id ?? i} style={{ display: 'grid', gridTemplateColumns: isMobile ? '44px 1fr auto' : '44px 1fr 60px 120px', gap: 14, padding: isMobile ? '12px 16px' : '12px 24px', borderBottom: i < lines.length - 1 ? `1px solid ${HAIRLINE}` : 'none', alignItems: 'center' }}>
                       <div style={{ width: 44, height: 44, background: CARBON, border: `1px solid ${HAIRLINE}`, overflow: 'hidden' }}>
                         {item.product_img && (
-                          <img src={item.product_img} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                          <img src={variantUrl(item.product_img, 400)} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         )}
                       </div>
                       <div>
@@ -281,7 +298,7 @@ const OrdersPage = () => {
           : null;
 
         return (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(16px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', overflowY: 'auto' }}>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(16px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', overflowY: 'auto' }}>
             <div style={{ background: 'var(--bg-panel)', border: `1px solid ${HAIRLINE_STRONG}`, width: '100%', maxWidth: isMobile ? 480 : 860, display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', minHeight: isMobile ? 'auto' : 560 }}>
 
               {/* Resumen */}

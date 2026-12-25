@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Loader2, Plus, Trash2, RefreshCw } from 'lucide-react';
-import { adminGetOrder, adminUpdateOrder } from '../api';
-import { Section, TextInput, NumberInput, SelectInput, inputCls } from '../components/product-edit/ui';
+import { adminGetOrder, adminUpdateOrder, adminListOrderNotes, adminAddOrderNote, adminDeleteOrderNote } from '../api';
+import { Section, TextInput, NumberInput, SelectInput, Textarea, inputCls } from '../components/product-edit/ui';
 
 const STATE_OPTIONS = [
   { value: 'draft',           label: 'Borrador' },
@@ -39,6 +39,14 @@ const fromOrder = o => ({
   address_id:     o.address_id ?? '',
   user_id:        o.user_id ?? '',
   payment_token:  o.payment_token ?? '',
+  partner_id:             o.partner_id ?? '',
+  customer_name:          o.customer_name ?? '',
+  customer_phone:         o.customer_phone ?? '',
+  customer_email:         o.customer_email ?? '',
+  notes:                  o.notes ?? '',
+  shipping_carrier:       o.shipping_carrier ?? '',
+  shipping_tracking_code: o.shipping_tracking_code ?? '',
+  shipping_tracking_url:  o.shipping_tracking_url ?? '',
   subtotal:       o.subtotal ?? 0,
   tax:            o.tax ?? 0,
   shipping:       o.shipping ?? 0,
@@ -51,6 +59,46 @@ const fromOrder = o => ({
     price_unit:   l.price_unit ?? 0,
   })),
 });
+
+/** Novedades personalizadas: el cliente las ve en su página de seguimiento. Se guardan al instante (no dependen del botón Guardar). */
+const TrackingNotes = ({ orderId }) => {
+  const qc = useQueryClient();
+  const [text, setText] = useState('');
+  const key = ['admin-order-notes', orderId];
+  const { data: notes = [] } = useQuery({ queryKey: key, queryFn: () => adminListOrderNotes(orderId) });
+  const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const add = useMutation({
+    mutationFn: () => adminAddOrderNote(orderId, text.trim()),
+    onSuccess: () => { setText(''); refresh(); },
+  });
+  const del = useMutation({ mutationFn: id => adminDeleteOrderNote(orderId, id), onSuccess: refresh });
+
+  return (
+    <div className="space-y-4">
+      <Textarea label="Nueva novedad (la ve el cliente)" rows={3} maxLength={1000} value={text}
+        onChange={e => setText(e.target.value)} placeholder="Ej.: Tu pedido salió hoy, llega mañana entre 2 y 5 pm" />
+      <button type="button" disabled={!text.trim() || add.isPending} onClick={() => add.mutate()}
+        className="inline-flex items-center gap-2 rounded border border-brand-accent/40 px-3 py-1.5 text-[12px] text-brand-accent disabled:opacity-40">
+        {add.isPending ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} Publicar novedad
+      </button>
+      {add.isError && <p className="text-[11px] text-brand-red">No se pudo publicar la novedad.</p>}
+      <ul className="space-y-3">
+        {notes.map(n => (
+          <li key={n.id} className="flex items-start justify-between gap-3 text-[12px]">
+            <div>
+              <p className="text-brand-text whitespace-pre-line">{n.note}</p>
+              <p className="text-brand-faint">
+                {new Date(n.created_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })}
+              </p>
+            </div>
+            <button type="button" aria-label="Quitar novedad" onClick={() => del.mutate(n.id)}
+              className="shrink-0 p-1 text-brand-faint hover:text-brand-red"><Trash2 size={13} /></button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -75,14 +123,19 @@ const OrderDetailPage = () => {
     },
   });
 
+  if (error || (!isLoading && !order)) return (
+    <div className="p-8 text-center space-y-3">
+      <p className="text-brand-muted text-[13px]">Orden no encontrada o error al cargar.</p>
+      <button onClick={() => navigate('/admin/ordenes')} className="px-4 py-2 border border-brand-border text-brand-text text-[12px]">
+        Volver a órdenes
+      </button>
+    </div>
+  );
+
   if (isLoading || !form) return (
     <div className="flex items-center justify-center h-64">
       <Loader2 size={20} className="animate-spin text-brand-faint" />
     </div>
-  );
-
-  if (error || !order) return (
-    <div className="p-8 text-center text-brand-muted text-[13px]">Orden no encontrada.</div>
   );
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -122,6 +175,14 @@ const OrderDetailPage = () => {
       address_id:     form.address_id === '' ? null : parseInt(form.address_id, 10),
       user_id:        parseInt(form.user_id, 10),
       payment_token:  form.payment_token === '' ? null : form.payment_token,
+      partner_id:             form.partner_id === '' ? null : parseInt(form.partner_id, 10),
+      customer_name:          form.customer_name || null,
+      customer_phone:         form.customer_phone || null,
+      customer_email:         form.customer_email || null,
+      notes:                  form.notes || null,
+      shipping_carrier:       form.shipping_carrier || null,
+      shipping_tracking_code: form.shipping_tracking_code || null,
+      shipping_tracking_url:  form.shipping_tracking_url || null,
       subtotal:       num(form.subtotal),
       tax:            num(form.tax),
       shipping:       num(form.shipping),
@@ -293,6 +354,33 @@ const OrderDetailPage = () => {
             </div>
           </Section>
 
+          <Section title="Contacto del cliente">
+            <div className="space-y-5">
+              <TextInput label="Nombre" value={form.customer_name}
+                onChange={e => set('customer_name', e.target.value)} placeholder="—" />
+              <TextInput label="Teléfono" value={form.customer_phone}
+                onChange={e => set('customer_phone', e.target.value)} placeholder="51999999999" />
+              {form.customer_phone && (
+                <a href={`https://wa.me/${String(form.customer_phone).replace(/\D/g, '')}`} target="_blank"
+                  rel="noopener noreferrer" className="block text-[12px] text-brand-accent underline">Abrir WhatsApp</a>
+              )}
+              <TextInput label="Correo" value={form.customer_email} type="email"
+                onChange={e => set('customer_email', e.target.value)} placeholder="—" />
+              <Textarea label="Notas internas del pedido" rows={3} value={form.notes}
+                onChange={e => set('notes', e.target.value)} />
+              <NumberInput label="# de cliente (ficha)" value={form.partner_id} min="1"
+                onChange={e => set('partner_id', e.target.value)} placeholder="Sin cliente" />
+              {order.partner_id && (
+                <Link to={`/admin/clientes/${order.partner_id}`} className="block text-[12px] text-brand-accent underline">
+                  Ver ficha del cliente y todos sus pedidos
+                </Link>
+              )}
+              <p className="text-[11px] text-brand-faint">
+                Origen: {order.source === 'whatsapp' ? 'WhatsApp (bot)' : 'Web'}. Estos datos son solo de contacto: no cambian la cuenta del cliente.
+              </p>
+            </div>
+          </Section>
+
           <Section title="Cliente y entrega">
             <div className="space-y-5">
               <NumberInput label="ID usuario (propietario)" value={form.user_id} min="1"
@@ -300,6 +388,32 @@ const OrderDetailPage = () => {
               <NumberInput label="ID dirección de envío" value={form.address_id} min="1"
                 onChange={e => set('address_id', e.target.value)} placeholder="Sin dirección" />
             </div>
+          </Section>
+
+          <Section title="Seguimiento del cliente">
+            <div className="space-y-5">
+              <TextInput label="Transportista" value={form.shipping_carrier}
+                onChange={e => set('shipping_carrier', e.target.value)} placeholder="Olva, Shalom, Rappi…" />
+              <TextInput label="Código de rastreo" value={form.shipping_tracking_code}
+                onChange={e => set('shipping_tracking_code', e.target.value)} placeholder="—" />
+              <TextInput label="Enlace del transportista" value={form.shipping_tracking_url}
+                onChange={e => set('shipping_tracking_url', e.target.value)} placeholder="https://…" />
+              {order.public_tracking_url && (
+                <div>
+                  <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.16em] text-brand-faint">Enlace público</p>
+                  <div className="flex items-center gap-3">
+                    <a href={order.public_tracking_url} target="_blank" rel="noopener noreferrer"
+                      className="truncate text-[12px] text-brand-accent underline">{order.public_tracking_url}</a>
+                    <button type="button" className="shrink-0 text-[12px] text-brand-muted hover:text-brand-text"
+                      onClick={() => navigator.clipboard?.writeText(order.public_tracking_url)}>Copiar</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Section>
+
+          <Section title="Novedades para el cliente">
+            <TrackingNotes orderId={id} />
           </Section>
 
           <Section title="Información">

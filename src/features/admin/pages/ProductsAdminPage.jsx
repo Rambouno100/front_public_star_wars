@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Search, ChevronDown, Image as ImageIcon, X } from
 import { useNavigate } from 'react-router-dom';
 import { adminListProducts, adminDeleteProduct } from '../api';
 import ProductPostExport from '../components/ProductPostExport';
+import { variantUrl } from '../../../shared/lib/images';
 
 const APPROVED_LABEL = { 'Price/Quality': 'Oferta Relámpago', Price: 'Mejor Precio', Quality: 'Mejor Calidad' };
 
@@ -26,14 +27,18 @@ const ProductsAdminPage = () => {
     return () => document.removeEventListener('mousedown', onDown);
   }, [menuOpen]);
 
-  const { data: products = [], isLoading } = useQuery({
+  const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-products'],
     queryFn: adminListProducts,
   });
 
   const deleteMut = useMutation({
     mutationFn: adminDeleteProduct,
-    onSuccess: () => { qc.invalidateQueries(['admin-products']); setDeleting(null); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
+      setDeleting(null);
+    },
   });
 
   const filtered = useMemo(() => {
@@ -78,6 +83,14 @@ const ProductsAdminPage = () => {
           Nuevo producto
         </button>
       </div>
+
+      {/* Error banner */}
+      {isError && (
+        <div className="mb-4 px-4 py-3 border border-brand-red/40 bg-brand-red/10 text-brand-red text-[13px] flex items-center justify-between gap-3">
+          <span>No se pudieron cargar los productos.</span>
+          <button onClick={() => refetch()} className="underline font-semibold">Reintentar</button>
+        </div>
+      )}
 
       {/* Search + selection bar */}
       <div className="flex items-center gap-3 mb-5 flex-wrap">
@@ -175,7 +188,7 @@ const ProductsAdminPage = () => {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {(p.main_image || p.img) && (
-                      <img src={p.main_image || p.img} alt="" className="h-9 w-9 object-contain bg-white/5 shrink-0 hidden sm:block" />
+                      <img src={variantUrl(p.main_image || p.img, 400)} alt="" loading="lazy" className="h-9 w-9 object-contain bg-white/5 shrink-0 hidden sm:block" />
                     )}
                     <div>
                       <div className="font-medium text-brand-text line-clamp-1">{p.name}</div>
@@ -202,7 +215,7 @@ const ProductsAdminPage = () => {
                   )}
                 </td>
                 <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                  <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 justify-end md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => navigate(`/admin/productos/${p.id_product}`)}
                       className="p-1.5 text-brand-muted hover:text-brand-text transition-colors"

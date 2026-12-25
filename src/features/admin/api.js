@@ -52,6 +52,45 @@ export const adminUpdateOrder = (id, data) =>
 export const adminGetOrder = id =>
   client.get(`/admin/orders/${id}/`).then(r => r.data);
 
+/* ── Clientes (partners) ───────────────────────────────────────── */
+export const adminListPartners = params =>
+  client.get('/admin/partners/', { params }).then(r => r.data);
+
+export const adminGetPartner = id =>
+  client.get(`/admin/partners/${id}/`).then(r => r.data);
+
+export const adminUpdatePartner = (id, data) =>
+  client.put(`/admin/partners/${id}/`, data).then(r => r.data);
+
+export const adminDeletePartner = id =>
+  client.delete(`/admin/partners/${id}/`).then(r => r.data);
+
+export const adminRestorePartner = id =>
+  client.post(`/admin/partners/${id}/restore/`).then(r => r.data);
+
+export const adminMergePartner = (id, targetId) =>
+  client.post(`/admin/partners/${id}/merge/`, { target_id: targetId }).then(r => r.data);
+
+/* ── Novedades del seguimiento ─────────────────────────────────── */
+export const adminListOrderNotes = id =>
+  client.get(`/admin/orders/${id}/notes/`).then(r => r.data);
+
+export const adminAddOrderNote = (id, note) =>
+  client.post(`/admin/orders/${id}/notes/`, { note }).then(r => r.data);
+
+export const adminDeleteOrderNote = (id, noteId) =>
+  client.delete(`/admin/orders/${id}/notes/${noteId}/`);
+
+/* ── Bot: números ignorados ───────────────────────────────────── */
+export const adminListIgnoredPhones = () =>
+  client.get('/admin/bot/ignored/').then(r => r.data);
+
+export const adminAddIgnoredPhone = data =>
+  client.post('/admin/bot/ignored/', data).then(r => r.data);
+
+export const adminRemoveIgnoredPhone = id =>
+  client.delete(`/admin/bot/ignored/${id}/`);
+
 /* ── AI Assistant ──────────────────────────────────────────────── */
 export const adminAiInfo = () =>
   client.get('/admin/ai/info').then(r => r.data);

@@ -1,10 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import DireccionEnvio from '../../checkout/components/DireccionEnvio';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useCurrentCart, useCart } from '../hooks/useCart';
 import client from '../../../shared/api/client';
 import { INVOICING_ENABLED } from '../../../shared/lib/features';
+import { variantUrl } from '../../../shared/lib/images';
 
 /* ── Design tokens (temáticos — ver src/index.css) ─────────────── */
 const INK      = 'var(--bg-ink)';
@@ -250,7 +251,7 @@ const CartPage = () => {
           Carrito <strong style={{ fontWeight: 600 }}>vacío.</strong>
         </h2>
         <p style={{ fontFamily: fBody, fontSize: 14, color: MUTED, marginBottom: 28, lineHeight: 1.6 }}>Aún no has agregado productos.</p>
-        <a href="/catalogo" style={{ display: 'inline-block', padding: '14px 32px', background: ACCENT, color: INK, textDecoration: 'none', fontFamily: fBody, fontSize: 14, fontWeight: 600 }}>Ver catálogo →</a>
+        <Link to="/catalogo" style={{ display: 'inline-block', padding: '14px 32px', background: ACCENT, color: 'var(--on-accent)', textDecoration: 'none', fontFamily: fBody, fontSize: 14, fontWeight: 600 }}>Ver catálogo →</Link>
       </div>
     </CenterPane>
   );
@@ -280,7 +281,7 @@ const CartPage = () => {
             <div key={item.id_salesorderline} style={{ display: 'grid', gridTemplateColumns: isMobile ? '56px 1fr auto' : '56px 1fr 140px 120px 32px', gap: isMobile ? 12 : 16, padding: '18px 0', borderTop: i === 0 ? `1px solid ${HAIRLINE}` : 'none', borderBottom: `1px solid ${HAIRLINE}`, alignItems: 'center' }}>
               <div style={{ width: 56, height: 56, background: ELEV, border: `1px solid ${HAIRLINE}`, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
                 {item.product_img ? (
-                  <img src={item.product_img} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={variantUrl(item.product_img, 400)} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   <span style={{ fontFamily: fMono, fontSize: 9, color: FAINT }}>—</span>
                 )}

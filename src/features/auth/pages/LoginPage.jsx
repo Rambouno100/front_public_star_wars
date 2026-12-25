@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '../hooks/useAuth';
 
-const font = "'DM Sans', 'Segoe UI', system-ui, sans-serif";
 const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
 const LoginPage = () => {
@@ -32,15 +31,12 @@ const LoginPage = () => {
       window.google.accounts.id.renderButton(googleBtn.current, {
         theme: 'outline',
         size: 'large',
-        width: '100%',
+        width: '320',
         text: 'signin_with',
         shape: 'rectangular',
       });
     };
 
-    // El script GSI se carga con async en index.html: puede no estar listo al
-    // montar el componente (causa el "tengo que refrescar para loguearme").
-    // Esperamos a que esté disponible en lugar de salir y no renderizar nunca.
     if (window.google?.accounts?.id) {
       render();
       return;
@@ -54,42 +50,59 @@ const LoginPage = () => {
     }, 150);
 
     return () => window.clearInterval(interval);
-  }, [GOOGLE_CLIENT_ID]);
+  }, []);
 
   return (
     <div style={{
-      minHeight: '100vh', background: '#fafafa', fontFamily: font,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px',
+      minHeight: 'calc(100vh - 120px)',
+      background: 'var(--bg-ink)',
+      fontFamily: 'var(--font-body)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '48px 20px',
     }}>
-      <div style={{ width: '100%', maxWidth: 400 }}>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 32 }}>
-          <div style={{ width: 24, height: 1, background: '#a3a3a3' }} />
-          <span style={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#737373' }}>
-            Armalo · Acceso
+      <div style={{
+        width: '100%',
+        maxWidth: 420,
+        background: 'var(--bg-panel)',
+        border: '1px solid var(--hairline)',
+        borderRadius: 16,
+        padding: '32px 28px',
+        boxShadow: 'var(--shadow-card)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+          <div style={{ width: 24, height: 2, background: 'var(--accent)' }} />
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--accent)' }}>
+            Ármalo Perú · Acceso
           </span>
         </div>
 
-        <h1 style={{ fontSize: 'clamp(28px, 5vw, 40px)', fontWeight: 300, letterSpacing: '-0.025em', lineHeight: 1.1, color: '#0a0a0a', marginBottom: 8 }}>
-          Bienvenido <strong style={{ fontWeight: 600 }}>de vuelta.</strong>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, color: 'var(--color-text)', margin: '0 0 8px' }}>
+          Bienvenido de vuelta.
         </h1>
-        <p style={{ fontSize: 14, color: '#737373', marginBottom: 40, lineHeight: 1.6 }}>
-          Ingresa con tu cuenta de Google para ver tus pedidos.
+        <p style={{ fontSize: 14, color: 'var(--color-muted)', margin: '0 0 28px', lineHeight: 1.6 }}>
+          Ingresa con tu cuenta de Google para ver tus pedidos y seguimiento en tiempo real.
         </p>
 
         {error && (
-          <div style={{ background: '#fff', border: '1px solid #e5e5e5', borderLeft: '3px solid #0a0a0a', padding: '12px 16px', marginBottom: 24 }}>
-            <p style={{ fontSize: 13, color: '#525252', margin: 0 }}>{error}</p>
+          <div style={{ background: 'var(--bg-ink)', border: '1px solid var(--danger)', borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
+            <p style={{ fontSize: 13, color: 'var(--danger)', margin: 0 }}>{error}</p>
           </div>
         )}
 
         {!GOOGLE_CLIENT_ID ? (
-          <div style={{ padding: '16px', background: '#fff3cd', border: '1px solid #ffc107', borderRadius: 4, fontSize: 13, color: '#856404' }}>
+          <div style={{ padding: '14px', background: '#fff3cd', border: '1px solid #ffc107', borderRadius: 10, fontSize: 13, color: '#856404' }}>
             Configura <code>REACT_APP_GOOGLE_CLIENT_ID</code> en tu <code>.env</code> para habilitar el login.
           </div>
         ) : (
-          <div ref={googleBtn} style={{ width: '100%', minHeight: 44, opacity: isPending ? 0.6 : 1, pointerEvents: isPending ? 'none' : 'auto' }} />
+          <div ref={googleBtn} style={{ width: '100%', minHeight: 44, display: 'flex', justifyContent: 'center', opacity: isPending ? 0.6 : 1, pointerEvents: isPending ? 'none' : 'auto' }} />
         )}
+
+        <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--color-muted)' }}>
+          <div>✓ Drop Hack S.A.C.S · RUC 20613999818 · Boleta o factura SUNAT</div>
+          <div>✓ Recojo gratis en Lince o envíos a todo el Perú · Garantía 48h</div>
+        </div>
       </div>
     </div>
   );

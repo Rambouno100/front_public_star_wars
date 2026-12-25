@@ -1,163 +1,206 @@
 import React from 'react';
-import { Facebook, Instagram, Shield } from 'lucide-react';
+import { Facebook, Instagram, MessageCircle, ShieldCheck } from 'lucide-react';
 
-const Card = ({ children, className = '' }) => (
-  <div className={`border border-brand-border bg-brand-surface p-6 ${className}`}>{children}</div>
+const Card = ({ children, danger = false }) => (
+  <div
+    style={{
+      background: 'var(--bg-panel)',
+      border: `1px solid ${danger ? 'rgba(220, 38, 38, 0.25)' : 'var(--hairline)'}`,
+      borderRadius: 12,
+      padding: 24,
+      boxShadow: 'var(--shadow-card)',
+    }}
+  >
+    {children}
+  </div>
 );
 
-const CardTitle = ({ children, accent }) => (
-  <h2 className={`font-display text-[15px] font-semibold mb-4 pb-3 border-b border-brand-border ${accent ? 'text-brand-red' : 'text-brand-text'}`}>
+const CardTitle = ({ children, danger = false }) => (
+  <h2
+    style={{
+      fontFamily: 'var(--font-display)',
+      fontSize: 16,
+      fontWeight: 700,
+      color: danger ? 'var(--danger)' : 'var(--color-text)',
+      margin: '0 0 16px',
+      paddingBottom: 12,
+      borderBottom: '1px solid var(--hairline)',
+    }}
+  >
     {children}
   </h2>
 );
 
 const Row = ({ icon, children }) => (
-  <li className="flex items-start gap-2 text-[13px] text-brand-muted">
-    <span className={`shrink-0 mt-0.5 font-bold ${icon === '✓' ? 'text-brand-accent' : icon === '✗' ? 'text-brand-red' : 'text-brand-faint'}`}>{icon}</span>
+  <li style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13.5, color: 'var(--color-muted)', lineHeight: 1.55 }}>
+    <span
+      style={{
+        flexShrink: 0,
+        marginTop: 1,
+        fontWeight: 700,
+        color: icon === '✓' ? 'var(--accent)' : icon === '✗' ? 'var(--danger)' : 'var(--color-faint)',
+      }}
+    >
+      {icon}
+    </span>
     <span>{children}</span>
   </li>
 );
 
 const Step = ({ n, title, desc }) => (
-  <div className="flex items-start gap-3 bg-brand-panel border border-brand-border p-3">
-    <span className="shrink-0 flex h-6 w-6 items-center justify-center bg-brand-accent text-brand-bg text-[11px] font-bold font-mono">{n}</span>
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'flex-start',
+      gap: 12,
+      background: 'var(--bg-ink)',
+      border: '1px solid var(--hairline)',
+      borderRadius: 10,
+      padding: '12px 14px',
+    }}
+  >
+    <span
+      style={{
+        flexShrink: 0,
+        width: 26,
+        height: 26,
+        borderRadius: 999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'var(--accent)',
+        color: 'var(--on-accent)',
+        fontSize: 12,
+        fontWeight: 700,
+      }}
+    >
+      {n}
+    </span>
     <div>
-      <p className="text-[13px] font-medium text-brand-text">{title}</p>
-      <p className="text-[12px] text-brand-muted">{desc}</p>
+      <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-text)', margin: 0 }}>{title}</p>
+      <p style={{ fontSize: 12.5, color: 'var(--color-muted)', margin: '2px 0 0' }}>{desc}</p>
     </div>
   </div>
 );
 
-const SocialBtn = ({ href, bg, icon: Icon, label }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer"
-    className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-80"
-    style={{ background: bg }}>
+const ContactBtn = ({ href, icon: Icon, label, primary = false }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '10px 16px',
+      borderRadius: 10,
+      fontSize: 13,
+      fontWeight: 600,
+      textDecoration: 'none',
+      background: primary ? 'var(--accent)' : 'var(--bg-ink)',
+      color: primary ? 'var(--on-accent)' : 'var(--color-text)',
+      border: primary ? '1px solid transparent' : '1px solid var(--hairline-strong)',
+    }}
+  >
     <Icon size={15} />
     {label}
   </a>
 );
 
 const WarrantyPage = () => (
-  <div style={{ background: '#0A0A0B', minHeight: '100vh' }}>
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-
-      {/* Header */}
-      <div className="border border-brand-border bg-brand-panel px-6 sm:px-8 py-8 text-center mb-8">
-        <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-brand-faint mb-2">Armalo</p>
-        <h1 className="font-display text-3xl font-bold text-brand-text tracking-tight mb-2">
-          Política de Garantía
+  <div style={{ background: 'var(--bg-ink)', minHeight: '100vh' }}>
+    <div
+      style={{
+        background: 'var(--bg-panel)',
+        borderBottom: '1px solid var(--hairline)',
+        padding: 'clamp(32px, 4.5vw, 52px) clamp(20px, 4vw, 48px) clamp(24px, 3.5vw, 36px)',
+      }}
+    >
+      <div style={{ maxWidth: 1280, margin: '0 auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <div style={{ width: 24, height: 2, background: 'var(--accent)' }} />
+          <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent)' }}>
+            Respaldo oficial Ármalo Perú · RUC 20613999818
+          </span>
+        </div>
+        <h1
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 'clamp(28px, 4vw, 44px)',
+            fontWeight: 700,
+            letterSpacing: '-0.03em',
+            color: 'var(--color-text)',
+            margin: '0 0 10px',
+            lineHeight: 1.1,
+          }}
+        >
+          Política de <span style={{ color: 'var(--accent)' }}>Garantía.</span>
         </h1>
-        <p className="text-brand-muted text-[15px]">
-          Tu satisfacción es nuestra prioridad. Por eso, ofrecemos una garantía de 1 año.
+        <p style={{ fontSize: 15, color: 'var(--color-muted)', margin: 0, maxWidth: 640, lineHeight: 1.6 }}>
+          Todos nuestros sets armables cuentan con garantía de 48 horas desde la entrega por piezas faltantes, defectos de fábrica o daños en tránsito.
         </p>
       </div>
+    </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        {/* Col izquierda */}
-        <div className="space-y-5">
+    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '32px clamp(20px, 4vw, 48px) 64px' }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <Card>
-            <CardTitle>¿Qué Cubre Esta Garantía?</CardTitle>
-
-            <div className="mb-5">
-              <h3 className="text-[13px] font-semibold text-brand-text mb-2 flex items-center gap-2">
-                <span className="text-brand-accent">→</span> Productos no conformes
-              </h3>
-              <ul className="space-y-1.5 pl-2">
-                <Row icon="✓">Productos que no coinciden con la descripción publicada</Row>
-              </ul>
-            </div>
-
-            <div className="mb-5">
-              <h3 className="text-[13px] font-semibold text-brand-text mb-2 flex items-center gap-2">
-                <span className="text-brand-accent">→</span> Defectos de fabricación
-              </h3>
-              <ul className="space-y-1.5 pl-2">
-                <Row icon="✓">Defectos de materiales o fabricación bajo condiciones normales de uso</Row>
-              </ul>
-            </div>
-
-            <div className="mb-5">
-              <h3 className="text-[13px] font-semibold text-brand-text mb-2 flex items-center gap-2">
-                <span className="text-brand-accent">→</span> Daños en tránsito
-              </h3>
-              <ul className="space-y-1.5 pl-2">
-                <Row icon="✓">Daños en tránsito atribuibles al transporte coordinado por Armalo</Row>
-              </ul>
-            </div>
-
-            <div className="border-l-2 border-brand-accent bg-brand-panel px-4 py-3 text-[12px] text-brand-muted">
-              <span className="font-semibold text-brand-accent">Solución garantizada:</span> Si tu producto presenta alguno de estos problemas, nosotros lo{' '}
-              <strong className="text-brand-text">repararemos, reemplazaremos o reembolsaremos</strong> el valor de tu compra, a nuestra discreción.
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-brand-border flex justify-center">
-              <Shield size={28} className="text-brand-accent" strokeWidth={1.4} />
+            <CardTitle>¿Qué cubre esta garantía?</CardTitle>
+            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Row icon="✓"><strong style={{ color: 'var(--color-text)' }}>Producto no conforme:</strong> el set entregado no coincide con el modelo publicado.</Row>
+              <Row icon="✓"><strong style={{ color: 'var(--color-text)' }}>Defectos o piezas faltantes de fábrica:</strong> fallas de moldeo o bolsas incompletas de origen.</Row>
+              <Row icon="✓"><strong style={{ color: 'var(--color-text)' }}>Daños en tránsito:</strong> daños atribuibles al envío coordinado por Ármalo Perú.</Row>
+            </ul>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 12,
+                background: 'var(--accent-tint-06)',
+                border: '1px solid var(--accent-tint-25)',
+                borderRadius: 10,
+                padding: '12px 14px',
+                fontSize: 13,
+                color: 'var(--color-muted)',
+              }}
+            >
+              <ShieldCheck size={18} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 1 }} />
+              <span>
+                <strong style={{ color: 'var(--accent)' }}>Solución rápida:</strong> gestionamos reposición de piezas, reemplazo por unidad nueva o reembolso total.
+              </span>
             </div>
           </Card>
 
-          <Card className="border-brand-red/30 bg-brand-red/5">
-            <CardTitle accent>¿Qué NO Cubre Esta Garantía?</CardTitle>
-            <p className="text-brand-red/80 text-[12px] mb-3 font-medium">Esta garantía no aplica en los siguientes casos:</p>
-            <ul className="space-y-2">
-              <Row icon="✗">Daños estéticos menores (rayones, abolladuras, manchas) que no afecten el funcionamiento</Row>
-              <Row icon="✗">Desgaste natural por el uso normal del producto</Row>
-              <Row icon="✗">Mal uso, accidentes, caídas, negligencia o daños por no seguir instrucciones</Row>
-              <Row icon="✗">Modificaciones no autorizadas o reparaciones por terceros no autorizados</Row>
-              <Row icon="✗">Fallas por incendios, inundaciones, sobretensiones u otros eventos de fuerza mayor</Row>
-              <Row icon="✗">Productos sin comprobante de compra o adquiridos fuera de canales oficiales</Row>
+          <Card danger>
+            <CardTitle danger>¿Qué no cubre esta garantía?</CardTitle>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Row icon="✗">Daños estéticos menores en la caja exterior que no afecten las bolsas ni las piezas.</Row>
+              <Row icon="✗">Pérdida de piezas posterior a la apertura o mal uso / caídas durante el armado.</Row>
+              <Row icon="✗">Reclamos realizados después de las 48 horas desde la entrega o sin comprobante.</Row>
             </ul>
           </Card>
         </div>
 
-        {/* Col derecha */}
-        <div className="space-y-5">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <Card>
-            <CardTitle>Requisitos para Hacer Válida la Garantía</CardTitle>
-            <ul className="space-y-2.5 mb-5">
-              <Row icon="•">Solicitar la garantía dentro de los <strong className="text-brand-text">12 meses</strong> desde la fecha de compra</Row>
-              <Row icon="•">Presentar el comprobante de compra (boleta, factura o confirmación de pedido)</Row>
-              <Row icon="•">Devolver el producto completo con todos sus accesorios en el estado más cercano al entregado</Row>
-              <Row icon="•">Permitirnos la inspección del producto para validar la reclamación</Row>
-            </ul>
-            <div className="border-l-2 border-brand-accent bg-brand-panel px-4 py-3 text-[12px] text-brand-muted">
-              <span className="font-semibold text-brand-accent">Confirmación:</span> Si el defecto es confirmado, el reclamo será procesado inmediatamente.
-            </div>
-          </Card>
-
-          <Card>
-            <CardTitle>Procedimiento de Reclamo</CardTitle>
-            <div className="space-y-2.5 mb-5">
-              <Step n="1" title="Contacta a nuestro Servicio al Cliente" desc="Explica el problema e incluye tu comprobante de compra" />
-              <Step n="2" title="Adjunta evidencia" desc="Fotos o videos del producto y del daño, si fuera necesario" />
-              <Step n="3" title="Sigue las instrucciones de devolución" desc="Te enviaremos las instrucciones que necesitas seguir" />
+            <CardTitle>Requisitos y procedimiento</CardTitle>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+              <Step n="1" title="Escríbenos dentro de las 48 horas" desc="Indícanos tu número de pedido y comprobante (boleta o factura SUNAT)." />
+              <Step n="2" title="Envía foto o video breve" desc="Muestra la bolsa, pieza defectuosa o detalle del inconveniente." />
+              <Step n="3" title="Resolución inmediata" desc="Coordinamos reposición de piezas, reemplazo en Lince o reembolso." />
             </div>
 
-            <div className="mb-5">
-              <p className="text-[13px] font-medium text-brand-text mb-2">Tras la evaluación, te ofreceremos una solución:</p>
-              <ul className="space-y-1.5 pl-2">
-                <Row icon="✓">Reparación sin costo</Row>
-                <Row icon="✓">Reemplazo por un producto nuevo o equivalente</Row>
-                <Row icon="✓">Reembolso total del importe pagado</Row>
-              </ul>
-            </div>
-
-            <div className="border-t border-brand-border pt-4">
-              <p className="text-[12px] text-brand-muted mb-3 font-medium">Contáctanos para activar tu garantía:</p>
-              <div className="flex gap-3">
-                <SocialBtn href="https://www.facebook.com/armalo.com/reviews" bg="#1877f2" icon={Facebook} label="Facebook" />
-                <SocialBtn href="https://www.instagram.com/armalo/" bg="linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)" icon={Instagram} label="Instagram" />
+            <div style={{ borderTop: '1px solid var(--hairline)', paddingTop: 18 }}>
+              <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text)', margin: '0 0 12px' }}>
+                ¿Necesitas ayuda con tu set?
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                <ContactBtn href="https://wa.me/51956787186" icon={MessageCircle} label="Soporte por WhatsApp" primary />
+                <ContactBtn href="https://www.facebook.com/armaloperu" icon={Facebook} label="Facebook" />
+                <ContactBtn href="https://www.instagram.com/armaloperu" icon={Instagram} label="Instagram" />
               </div>
             </div>
-          </Card>
-
-          <Card>
-            <h3 className="text-[14px] font-semibold text-brand-text mb-3">Condiciones Adicionales</h3>
-            <ul className="space-y-2">
-              <Row icon="•">La reparación o reemplazo no extiende el período original de garantía</Row>
-              <Row icon="•">Sin stock para reemplazo, se realizará el reembolso como forma final de resolución</Row>
-              <Row icon="•">Armalo se reserva el derecho de rechazar reclamos con incumplimiento de términos</Row>
-            </ul>
           </Card>
         </div>
       </div>

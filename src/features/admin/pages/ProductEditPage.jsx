@@ -8,6 +8,7 @@ import {
 import ImagePanel from '../components/product-edit/ImagePanel';
 import BasicSection from '../components/product-edit/BasicSection';
 import PriceSection from '../components/product-edit/PriceSection';
+import CostSection from '../components/product-edit/CostSection';
 import StatusSection from '../components/product-edit/StatusSection';
 import SpecsSection from '../components/product-edit/SpecsSection';
 
@@ -56,7 +57,7 @@ export default function ProductEditPage() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
 
-  const { data: product } = useQuery({
+  const { data: product, isError, refetch } = useQuery({
     queryKey: ['admin-product', id],
     queryFn: () => adminGetProduct(id),
     enabled: !isNew,
@@ -88,6 +89,7 @@ export default function ProductEditPage() {
     mutationFn: adminCreateProduct,
     onSuccess: p => {
       qc.invalidateQueries({ queryKey: ['admin-products'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
       navigate(`/admin/productos/${p.id_product}`);
     },
   });
@@ -96,6 +98,7 @@ export default function ProductEditPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-products'] });
       qc.invalidateQueries({ queryKey: ['admin-product', id] });
+      qc.invalidateQueries({ queryKey: ['products'] });
     },
   });
 
@@ -108,6 +111,18 @@ export default function ProductEditPage() {
     if (!validate()) return;
     isNew ? createMut.mutate(toPayload(form)) : updateMut.mutate(toPayload(form));
   };
+
+  if (!isNew && isError) {
+    return (
+      <div className="p-8 max-w-xl mx-auto text-center space-y-3">
+        <p className="text-brand-red text-[13px]">No se pudo cargar el producto.</p>
+        <div className="flex justify-center gap-3">
+          <button onClick={() => refetch()} className="px-4 py-2 bg-brand-accent text-brand-bg text-[12px] font-semibold">Reintentar</button>
+          <button onClick={() => navigate('/admin/productos')} className="px-4 py-2 border border-brand-border text-brand-muted text-[12px]">Volver</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -164,6 +179,7 @@ export default function ProductEditPage() {
         <div className="flex flex-col gap-8 max-w-2xl">
           <BasicSection form={form} set={set} errors={errors} />
           <PriceSection form={form} set={set} errors={errors} />
+          {!isNew && product?.landed_cost_pen != null && <CostSection product={product} />}
           <StatusSection form={form} set={set} />
           <SpecsSection form={form} set={set} />
         </div>

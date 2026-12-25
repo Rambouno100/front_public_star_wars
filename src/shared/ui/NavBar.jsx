@@ -16,10 +16,11 @@ const MUTED    = 'var(--color-muted)';
 const FAINT    = 'var(--color-faint)';
 const ACCENT   = 'var(--accent)';
 
-const fDisplay = "'Space Grotesk', system-ui, sans-serif";
-const fBody    = "'Inter', system-ui, sans-serif";
+const fDisplay = "var(--font-display)";
+const fBody    = "var(--font-body)";
 
-const NAV_HEIGHT = 60;
+const NAV_HEIGHT = 64;
+const TOPBAR_HEIGHT = 30;
 
 /* ── Hook breakpoint ─────────────────────────────────────────── */
 const useBreakpoint = () => {
@@ -35,6 +36,7 @@ const useBreakpoint = () => {
 const NAV_LINKS = [
   { to: '/',            label: 'Inicio' },
   { to: '/catalogo',    label: 'Catálogo' },
+  { to: '/garantia',    label: 'Garantía' },
   { to: '/mis-pedidos', label: 'Pedidos' },
 ];
 
@@ -89,23 +91,24 @@ const NavItem = ({ to, label, isActive, onClick }) => {
 const ActionBtn = ({ onClick, children, primary = false }) => {
   const [hov, setHov] = useState(false);
   const base = {
-    fontFamily: fBody, fontSize: 13, fontWeight: 500,
+    fontFamily: fBody, fontSize: 13, fontWeight: 600,
     letterSpacing: '-0.005em',
     cursor: 'pointer',
     transition: 'all 0.2s',
-    height: 34, padding: '0 18px',
+    height: 36, padding: '0 16px',
+    borderRadius: 10,
     display: 'inline-flex', alignItems: 'center',
   };
   const style = primary
     ? {
         ...base,
-        background: hov ? ACCENT : CREAM,
-        color: INK, border: 'none',
-        fontWeight: 600,
+        background: hov ? 'var(--accent-strong)' : ACCENT,
+        color: 'var(--on-accent)', border: 'none',
+        boxShadow: 'var(--shadow-sm)',
       }
     : {
         ...base,
-        background: 'transparent',
+        background: hov ? 'var(--surface-06)' : 'transparent',
         color: hov ? CREAM : MUTED,
         border: 'none',
       };
@@ -184,8 +187,28 @@ const NavBar = () => {
 
   return (
     <>
+      <header style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 200 }}>
+        {!isMobile && (
+          <div style={{
+            height: TOPBAR_HEIGHT,
+            background: 'var(--topbar-bg)',
+            color: 'var(--topbar-text)',
+            fontSize: 11.5,
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+          }}>
+            <div style={{
+              maxWidth: 1280, width: '100%', margin: '0 auto',
+              padding: '0 clamp(16px, 4vw, 32px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            }}>
+              <span>Envíos a todo el Perú · Recojo gratis en Lince · Stock 24–48h / Encargo 2–3 sem</span>
+              <span>Garantía 48h · Drop Hack S.A.C.S · RUC 20613999818</span>
+            </div>
+          </div>
+        )}
       <nav style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 200,
         height: NAV_HEIGHT,
         background: scrolled ? 'var(--nav-bg-scrolled)' : 'var(--nav-bg)',
         backdropFilter: 'saturate(180%) blur(20px)',
@@ -258,13 +281,25 @@ const NavBar = () => {
                   }}>
                     {username}
                   </span>
+                  {user?.is_staff && (
+                    <Link
+                      to="/admin/productos"
+                      style={{
+                        fontFamily: fBody, fontSize: 12, fontWeight: 600,
+                        padding: '6px 12px', borderRadius: 8,
+                        background: 'var(--accent-tint-12)',
+                        color: ACCENT,
+                        border: '1px solid var(--accent-tint-28)',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Admin
+                    </Link>
+                  )}
                   <ActionBtn onClick={handleLogout}>Salir</ActionBtn>
                 </>
               ) : (
-                <>
-                  <ActionBtn onClick={() => navigate('/login')}>Login</ActionBtn>
-                  <ActionBtn primary onClick={() => navigate('/registro')}>Registro</ActionBtn>
-                </>
+                <ActionBtn primary onClick={() => navigate('/login')}>Ingresar</ActionBtn>
               )
             )}
 
@@ -286,7 +321,7 @@ const NavBar = () => {
               {cartItemCount > 0 && (
                 <span style={{
                   position: 'absolute', top: 4, right: -4,
-                  background: ACCENT, color: INK,
+                  background: ACCENT, color: 'var(--on-accent)',
                   fontFamily: fBody, fontSize: 10, fontWeight: 700,
                   minWidth: 18, height: 18, borderRadius: 9,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -331,9 +366,10 @@ const NavBar = () => {
 
         </div>
       </nav>
+      </header>
 
       {/* Spacer */}
-      <div style={{ height: NAV_HEIGHT }} />
+      <div style={{ height: NAV_HEIGHT + (isMobile ? 0 : TOPBAR_HEIGHT) }} />
 
       {/* Mobile dropdown */}
       {isMobile && (
@@ -388,7 +424,7 @@ const NavBar = () => {
                   Login
                 </button>
                 <button
-                  onClick={() => { navigate('/registro'); setMenuOpen(false); }}
+                  onClick={() => { navigate('/login'); setMenuOpen(false); }}
                   style={{
                     flex: 1, fontFamily: fBody, fontSize: 14, fontWeight: 600,
                     background: CREAM, color: INK,
@@ -396,13 +432,13 @@ const NavBar = () => {
                     padding: '14px 0', cursor: 'pointer',
                   }}
                 >
-                  Registro
+                  Ingresar con Google
                 </button>
               </>
             ) : (
               <div style={{
                 display: 'flex', justifyContent: 'space-between',
-                alignItems: 'center', width: '100%',
+                alignItems: 'center', width: '100%', gap: 12, flexWrap: 'wrap',
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{
@@ -430,16 +466,30 @@ const NavBar = () => {
                   </div>
                   <span style={{ fontFamily: fBody, fontSize: 13, color: FAINT }}>{username}</span>
                 </div>
-                <button
-                  onClick={handleLogout}
-                  style={{
-                    fontFamily: fBody, fontSize: 14, fontWeight: 500,
-                    color: MUTED, background: 'none', border: 'none',
-                    cursor: 'pointer', padding: 0,
-                  }}
-                >
-                  Salir →
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  {user?.is_staff && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setMenuOpen(false)}
+                      style={{
+                        fontFamily: fBody, fontSize: 14, fontWeight: 600,
+                        color: ACCENT, textDecoration: 'none',
+                      }}
+                    >
+                      Admin
+                    </Link>
+                  )}
+                  <button
+                    onClick={handleLogout}
+                    style={{
+                      fontFamily: fBody, fontSize: 14, fontWeight: 500,
+                      color: MUTED, background: 'none', border: 'none',
+                      cursor: 'pointer', padding: 0,
+                    }}
+                  >
+                    Salir →
+                  </button>
+                </div>
               </div>
             )}
           </div>

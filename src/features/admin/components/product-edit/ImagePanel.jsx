@@ -5,6 +5,7 @@ import {
   adminGetProduct, adminUploadImage, adminDeleteImage,
   adminSetPrimaryImage, adminReorderImages,
 } from '../../api';
+import { variantUrl } from '../../../../shared/lib/images';
 
 const Placeholder = () => (
   <div className="flex h-full w-full items-center justify-center bg-brand-panel text-brand-faint">
@@ -28,7 +29,11 @@ export default function ImagePanel({ productId, isNew }) {
   });
 
   const images = [...(product?.images ?? [])].sort((a, b) => a.order - b.order);
-  const refresh = () => qc.invalidateQueries({ queryKey: ['admin-product', productId] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['admin-product', productId] });
+    qc.invalidateQueries({ queryKey: ['admin-products'] });
+    qc.invalidateQueries({ queryKey: ['products'] });
+  };
 
   const upload = async (files) => {
     setUploading(true);
@@ -58,7 +63,7 @@ export default function ImagePanel({ productId, isNew }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="aspect-square w-full bg-white/5 border border-brand-border overflow-hidden">
-        {main ? <img src={main.url} alt="" className="h-full w-full object-contain" /> : <Placeholder />}
+        {main ? <img src={variantUrl(main.url, 800)} alt="" className="h-full w-full object-contain" /> : <Placeholder />}
       </div>
 
       {images.length > 0 && (
@@ -76,7 +81,7 @@ export default function ImagePanel({ productId, isNew }) {
                   : idx === hero ? 'border-brand-accent' : 'border-brand-border'
               }`}
               style={{ width: 64, height: 64 }}>
-              <img src={img.url} alt="" className="h-full w-full object-contain bg-white/5" />
+              <img src={variantUrl(img.url, 400)} alt="" loading="lazy" className="h-full w-full object-contain bg-white/5" />
               {idx === 0 && (
                 <div className="absolute top-0.5 left-0.5 bg-brand-accent rounded-full w-3.5 h-3.5 flex items-center justify-center">
                   <Star size={7} fill="currentColor" className="text-brand-bg" />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { AdminRoute } from '../features/auth/components/AdminRoute';
 import AdminLayout from '../features/admin/components/AdminLayout';
@@ -20,15 +20,22 @@ import OrdersAdminPage from '../features/admin/pages/OrdersAdminPage';
 import OrderDetailPage from '../features/admin/pages/OrderDetailPage';
 import QuotePrintPage from '../features/admin/pages/QuotePrintPage';
 import AIAssistantPage from '../features/admin/pages/AIAssistantPage';
+import BotIgnoredPage from '../features/admin/pages/BotIgnoredPage';
+import PartnersPage from '../features/admin/pages/PartnersPage';
+import PartnerDetailPage from '../features/admin/pages/PartnerDetailPage';
+import TrackingPage from '../features/orders/pages/TrackingPage';
 
 export const AppRouter = () => (
   <Routes>
     {/* Public */}
     <Route path="/" element={<LandingPage />} />
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/registro" element={<Navigate to="/login" replace />} />
+    <Route path="/register" element={<Navigate to="/login" replace />} />
     <Route path="/catalogo" element={<CatalogPage />} />
     <Route path="/product/:id" element={<CatalogPage />} />
     <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
+    <Route path="/seguimiento/:token" element={<TrackingPage />} />
     <Route path="/garantia" element={<WarrantyPage />} />
     <Route path="/referidos" element={<ReferralPage />} />
 
@@ -47,6 +54,10 @@ export const AppRouter = () => (
       <Route path="ordenes/:id"         element={<OrderDetailPage />} />
       <Route path="cotizar"             element={<QuotePrintPage />} />
       <Route path="asistente"           element={<AIAssistantPage />} />
+      <Route path="clientes"            element={<PartnersPage />} />
+      <Route path="clientes/:id"        element={<PartnerDetailPage />} />
+      <Route path="bot"                 element={<BotIgnoredPage />} />
     </Route>
+    <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );

@@ -2,34 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ──────────────────────────────────────────────────────────────────────────
-   Tema (claro / oscuro) — paleta monocroma estilo Threads (sin verde).
-   Casi todo deriva de 5 tripletas RGB para poder swapear el tema cambiando
-   solo `data-theme`. Los componentes usan var(--...) o clases brand-* (que en
-   tailwind.config.js apuntan a estas variables).
-   ────────────────────────────────────────────────────────────────────────── */
-:root {
-  /* DARK (default) — Azul Armalo */
-  --bg-ink-rgb: 11 16 32;      /* #0B1020 azul casi negro */
-  --bg-elev-rgb: 16 25 46;     /* #10192E */
-  --text-rgb: 245 245 240;
-  --accent-rgb: 120 178 255;   /* #78B2FF azul claro = acción/acento */
-  --danger-rgb: 255 91 95;     /* #FF5B5F rojo = ofertas/relámpago/descuentos */
+:root, [data-theme="light"] {
+  --font-display: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Inter', ui-monospace, SFMono-Regular, monospace;
 
-  --bg-panel: #10192E;
-  --ink-solid: #070B16;
-}
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --shadow-sm: 0 1px 2px rgba(10, 16, 32, 0.05);
+  --shadow-card: 0 1px 3px rgba(10, 16, 32, 0.06), 0 1px 2px rgba(10, 16, 32, 0.04);
+  --shadow-card-hover: 0 10px 25px -5px rgba(10, 16, 32, 0.11), 0 4px 10px -4px rgba(10, 16, 32, 0.05);
 
-:root[data-theme="light"] {
-  /* LIGHT (default de Armalo) — Azul Armalo */
-  --bg-ink-rgb: 247 247 244;   /* #F7F7F4 hueso */
-  --bg-elev-rgb: 240 239 234;
-  --text-rgb: 10 16 32;        /* #0A1020 tinta */
+  /* LIGHT (default de Ármalo Perú) — Azul Cobalto Retail */
+  --bg-ink-rgb: 245 247 250;   /* #F5F7FA */
+  --bg-elev-rgb: 238 242 246;  /* #EEF2F6 */
+  --text-rgb: 15 23 42;        /* #0F172A */
   --accent-rgb: 0 74 173;      /* #004AAD azul marca */
-  --danger-rgb: 225 6 0;       /* #E10600 rojo = ofertas/relámpago/descuentos */
+  --danger-rgb: 220 38 38;     /* #DC2626 rojo ofertas */
 
   --bg-panel: #FFFFFF;
-  --ink-solid: #FFFFFF;
+  --ink-solid: #F5F7FA;
+  --on-accent: #FFFFFF;
+  --accent-strong: #003A8C;
+  --topbar-bg: #0A1020;
+  --topbar-text: #E2E8F0;
+}
+
+:root[data-theme="dark"] {
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.55);
+
+  --bg-ink-rgb: 11 16 32;      /* #0B1020 */
+  --bg-elev-rgb: 16 25 46;     /* #10192E */
+  --text-rgb: 248 250 252;
+  --accent-rgb: 96 165 250;    /* #60A5FA */
+  --danger-rgb: 239 68 68;
+
+  --bg-panel: #10192E;
+  --ink-solid: #0B1020;
+  --on-accent: #0B1020;
+  --accent-strong: #3B82F6;
+  --topbar-bg: #070B16;
+  --topbar-text: #CBD5E1;
 }
 
 :root {
@@ -37,19 +54,29 @@
   --bg-elev:         rgb(var(--bg-elev-rgb));
   --color-text:      rgb(var(--text-rgb));
   --color-cream:     rgb(var(--text-rgb));
-  --color-muted:     rgb(var(--text-rgb) / 0.55);
-  --color-faint:     rgb(var(--text-rgb) / 0.32);
-  --hairline:        rgb(var(--text-rgb) / 0.07);
-  --hairline-strong: rgb(var(--text-rgb) / 0.14);
+  --color-muted:     rgb(var(--text-rgb) / 0.65);
+  --color-faint:     rgb(var(--text-rgb) / 0.45);
+  --hairline:        rgb(var(--text-rgb) / 0.10);
+  --hairline-strong: rgb(var(--text-rgb) / 0.18);
+  --surface-04:      rgb(var(--text-rgb) / 0.03);
+  --surface-06:      rgb(var(--text-rgb) / 0.05);
   --accent:          rgb(var(--accent-rgb));
-  --accent-ink:      rgb(var(--bg-ink-rgb));     /* texto sobre el acento */
-  --accent-dim:      rgb(var(--accent-rgb) / 0.65);
+  --accent-ink:      var(--on-accent);
+  --accent-dim:      rgb(var(--accent-rgb) / 0.72);
   --accent-tint:     rgb(var(--accent-rgb) / 0.08);
-  --accent-tint-25:  rgb(var(--accent-rgb) / 0.22);
+  --accent-tint-06:  rgb(var(--accent-rgb) / 0.06);
+  --accent-tint-12:  rgb(var(--accent-rgb) / 0.12);
+  --accent-tint-25:  rgb(var(--accent-rgb) / 0.24);
+  --accent-tint-28:  rgb(var(--accent-rgb) / 0.28);
   --danger:          rgb(var(--danger-rgb));
-  --nav-bg:          rgb(var(--bg-ink-rgb) / 0.65);
-  --nav-bg-scrolled: rgb(var(--bg-ink-rgb) / 0.9);
-  --star-color:      rgb(var(--text-rgb) / 0.05);
+  --nav-bg:          rgba(255, 255, 255, 0.94);
+  --nav-bg-scrolled: rgba(255, 255, 255, 0.98);
+  --star-color:      rgb(var(--text-rgb) / 0.04);
+}
+
+:root[data-theme="dark"] {
+  --nav-bg:          rgba(11, 16, 32, 0.88);
+  --nav-bg-scrolled: rgba(11, 16, 32, 0.96);
 }
 
 html, body {
@@ -58,68 +85,49 @@ html, body {
   background-color: var(--bg-ink);
   color: var(--color-text);
   min-height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 #root {
   min-height: 100vh;
   background-color: var(--bg-ink);
+  display: flex;
+  flex-direction: column;
   position: relative;
 }
 
-/* Fondo estelar sutil — se adapta al tema (puntos claros en oscuro, oscuros en claro) */
-#root::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    radial-gradient(circle at 12% 18%, var(--star-color) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 72% 34%, var(--star-color) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 38% 72%, var(--star-color) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 88% 88%, var(--star-color) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 22% 88%, var(--star-color) 0 1px, transparent 1.5px);
-  background-size: 280px 280px;
-  opacity: 0.6;
+select, input[type="text"], input[type="search"], input[type="email"], input[type="number"] {
+  font-family: var(--font-body);
+  border-radius: var(--radius-sm);
+}
+
+.dh-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dh-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
 }
 
 ::selection {
   background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--on-accent);
 }
-
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--bg-ink); }
-::-webkit-scrollbar-thumb {
-  background: var(--hairline-strong);
-  border: 2px solid var(--bg-ink);
-  border-radius: 5px;
-}
-::-webkit-scrollbar-thumb:hover { background: var(--color-faint); }
 
 button, a, [role="button"] {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
-  transition-duration: 0.25s !important;
+  transition-duration: 0.18s !important;
 }
 
 button:not([style*="transition"]),
 a:not([style*="transition"]),
 [role="button"]:not([style*="transition"]) {
   transition-property: background-color, color, border-color, box-shadow, transform, opacity;
-}
-
-button:active:not(:disabled), a:active, [role="button"]:active {
-  transform: scale(0.97);
-  transition-duration: 0.12s !important;
 }

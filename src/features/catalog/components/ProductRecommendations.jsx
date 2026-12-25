@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
+import { productImgProps } from '../../../shared/lib/images';
 
 const INK      = 'var(--bg-ink)';
 const PANEL    = 'var(--bg-panel)';
@@ -190,11 +191,14 @@ const RecCard = ({ product, onClick, reason }) => {
         overflow: 'hidden',
       }}>
         <img
-          src={
+          {...productImgProps(
             product.images?.length > 0
               ? [...product.images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0].image
-              : (product.main_image ?? product.img ?? '')
-          }
+              : (product.main_image ?? product.img ?? ''),
+            '(max-width: 640px) 46vw, 260px',
+            [400, 800],
+          )}
+          loading="lazy"
           alt={product.name}
           style={{
             maxWidth: '82%', maxHeight: '82%',
@@ -323,7 +327,7 @@ export const ProductRecommendations = ({ currentProduct }) => {
       const pid = p.id_product ?? p.id;
       if (pid === currentId) return false;
       if (p.is_active === false) return false;
-      if ((p.stock ?? 1) <= 0) return false;
+      // Sin filtro por stock: un producto activo con stock 0 se vende por encargo y también se recomienda.
       return true;
     });
     return candidates

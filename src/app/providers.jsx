@@ -19,9 +19,9 @@ const queryClient = new QueryClient({
 // único fetch sirve al home y a /catalogo (ambos instantáneos).
 const warmCatalog = () =>
   queryClient.prefetchInfiniteQuery({
-    queryKey: ['products', '', 20, null, false],
+    queryKey: ['products', '', 200, null, false, null, null, false],
     queryFn: ({ pageParam }) =>
-      getProducts({ cursor: pageParam, q: '', limit: 20, purpose: null, flashOnly: false }),
+      getProducts({ cursor: pageParam, q: '', limit: 200, purpose: null, flashOnly: false }),
     initialPageParam: undefined,
     getNextPageParam: last => last.next_cursor ?? undefined,
     staleTime: 5 * 60 * 1000,

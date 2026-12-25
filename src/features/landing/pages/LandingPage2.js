@@ -4,6 +4,7 @@ import { useProducts } from '../../catalog/hooks/useProducts';
 import { LaptopAdvisorCatalog } from '../../catalog/components/LaptopAdvisorCatalog';
 import logoUrl from '../../../assets/logo.svg';   // ← LOGO DE ORIGEN ÚNICO (cámbialo en src/assets/logo.svg)
 import { INVOICING_ENABLED } from '../../../shared/lib/features';
+import { productImgProps } from '../../../shared/lib/images';
 
 /* ── Design tokens (unificados con LaptopAdvisorCatalog) ────── */
 const INK      = 'var(--bg-ink)';
@@ -197,9 +198,13 @@ const Hero = () => {
               overflow: 'hidden',
             }}>
               <img
-                src={featured.main_image ?? featured.img ?? featured.images?.[0]?.image ?? ''}
+                {...productImgProps(
+                  featured.main_image ?? featured.img ?? featured.images?.[0]?.image ?? '',
+                  '(max-width: 768px) 90vw, 560px',
+                )}
                 alt={featured.name}
                 loading="eager"
+                fetchPriority="high"
                 style={{
                   maxWidth: '88%', maxHeight: '88%',
                   width: 'auto', height: 'auto',
@@ -344,7 +349,9 @@ const CatalogSection = () => {
   useEffect(() => () => clearTimeout(debounceRef.current), []);
 
   const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useProducts({ q: search, purpose, flashOnly, limit: 20 });
+    // Todo el filtrado (marca, categoría, oferta…) es del lado cliente sobre el catálogo completo;
+    // al servidor solo le llega la búsqueda de texto (misma consulta que IntegratedCatalog).
+    useProducts({ q: search, limit: 200 });
   const navigate = useNavigate();
 
   const products = useMemo(
@@ -524,7 +531,6 @@ export default function ArmaloLanding() {
       <Trust />
       <CatalogSection />
       <CTA />
-      <Footer />
     </div>
   );
 }

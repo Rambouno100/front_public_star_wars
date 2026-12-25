@@ -33,7 +33,9 @@ export default function IntegratedCatalog() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useProducts({ q: search, purpose, flashOnly, faction, era, collectibleOnly, limit: 20 });
+  // Todo el filtrado (marca, categoría, facción…) es del lado cliente sobre el catálogo completo;
+  // al servidor solo le llega la búsqueda de texto. Mismo límite que el pool de conteos (se comparte caché).
+  } = useProducts({ q: search, limit: 200 });
 
   const products = useMemo(
     () => data?.pages?.flatMap(p => p.items) ?? [],
