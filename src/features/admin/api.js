@@ -95,5 +95,5 @@ export const adminRemoveIgnoredPhone = id =>
 export const adminAiInfo = () =>
   client.get('/admin/ai/info').then(r => r.data);
 
-export const adminAiReply = ({ messages }) =>
-  client.post('/admin/ai/reply', { messages }).then(r => r.data);
+export const adminAiReply = ({ messages, mode = 'chat' }) =>
+  client.post('/admin/ai/reply', { messages, mode }).then(r => r.data);
